@@ -1,4 +1,6 @@
+Attribute VB_Name = "modReporteGG_Main"
 Option Explicit
+
 Private Const GENERAR_ARCHIVO_CONTROL_REPORTE As Boolean = True
 
 Public Sub Generar_Reporte_GG_Desde_Panel()
@@ -79,31 +81,39 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     Dim diagArchivosAsignadosActual As String
     Dim diagArchivosEjecComparativo As String
     Dim diagArchivosAsignadosComparativo As String
+    Dim ultimaFilaEjecComparativoMsg As String
+    Dim ultimaColEjecComparativoMsg As String
 
     procedimiento = "Generar_Reporte_GG_Desde_Panel"
     Debug.Print "Inicio Generar_Reporte_GG_Desde_Panel: " & Now
 
     On Error Resume Next
-    If Len(ThisWorkbook.Path) > 0 Then ChDir ThisWorkbook.Path
+    If Len(ThisWorkbook.path) > 0 Then ChDir ThisWorkbook.path
     On Error GoTo EH
 
-    etapaActual = "leyendo par√°metros del panel"
+    etapaActual = "leyendo par" & ChrW(225) & "metros del panel"
     Set wsPanel = ObtenerHojaPanelReportes()
 
-    etapaActual = "validando a√±o"
-    If Not IsNumeric(wsPanel.Range("B3").Value) Then
-        Err.Raise vbObjectError + 100, procedimiento, "A√±o inv√°lido en Panel Reportes!B3. Valor: '" & CStr(wsPanel.Range("B3").Value) & "'."
+    etapaActual = "validando a" & ChrW(241) & "o"
+    If Not IsNumeric(wsPanel.Range("B3").value) Then
+        Err.Raise vbObjectError + 100, procedimiento, _
+                  "A" & ChrW(241) & "o inv" & ChrW(225) & "lido en Panel Reportes!B3. Valor: '" & CStr(wsPanel.Range("B3").value) & "'."
     End If
-    anio = CLng(wsPanel.Range("B3").Value)
+
+    anio = CLng(wsPanel.Range("B3").value)
+
     If anio < 2000 Or anio > 2100 Then
-        Err.Raise vbObjectError + 104, procedimiento, "A√±o fuera de rango esperado en B3: " & anio
+        Err.Raise vbObjectError + 104, procedimiento, _
+                  "A" & ChrW(241) & "o fuera de rango esperado en B3: " & anio
     End If
 
     etapaActual = "validando mes"
-    mesTxt = CStr(wsPanel.Range("B4").Value)
+    mesTxt = CStr(wsPanel.Range("B4").value)
     mesCierre = MesTextoANumero(mesTxt)
+
     If mesCierre < 1 Or mesCierre > 12 Then
-        Err.Raise vbObjectError + 101, procedimiento, "Mes inv√°lido en Panel Reportes!B4. Use: Enero..Diciembre (Setiembre). Valor: '" & mesTxt & "'."
+        Err.Raise vbObjectError + 101, procedimiento, _
+                  "Mes inv" & ChrW(225) & "lido en Panel Reportes!B4. Use: Enero..Diciembre (Setiembre). Valor: '" & mesTxt & "'."
     End If
 
     Set dictCod = CreateObject("Scripting.Dictionary")
@@ -122,24 +132,25 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     Set dictControlCompAnteriorPorClave = CreateObject("Scripting.Dictionary")
     anioComparativo = anio - 1
 
+    ResetSourceCache
     etapaActual = "resolviendo carpeta de ejecuciones actual"
     carpetaEjecActual = RutaCarpetaEjecucionesAnioActiva(anio)
     carpetaEjecActualMsg = carpetaEjecActual
     diagArchivosEjecActual = DiagnosticoArchivosExcelCarpeta(carpetaEjecActual)
     If Len(Dir(carpetaEjecActual, vbDirectory)) = 0 Then
-        Err.Raise vbObjectError + 102, procedimiento, "No existe la carpeta de ejecuciones del a√±o " & anio & ": " & carpetaEjecActual
+        Err.Raise vbObjectError + 102, procedimiento, "No existe la carpeta de ejecuciones del aÒo " & anio & ": " & carpetaEjecActual
     End If
 
     etapaActual = "buscando archivo de ejecuciones actual"
-    archivoEjec = ObtenerArchivoMasReciente(carpetaEjecActual)
+    archivoEjec = LatestExcelByCreation(carpetaEjecActual)
     If Len(archivoEjec) = 0 Then
-        Err.Raise vbObjectError + 103, procedimiento, "No se encontr√≥ archivo de ejecuciones del a√±o " & anio & " en: " & carpetaEjecActual
+        Err.Raise vbObjectError + 103, procedimiento, "No se encontrÛ archivo de ejecuciones del aÒo " & anio & " en: " & carpetaEjecActual
     End If
 
     etapaActual = "buscando codiguera"
     archivoCod = ResolverArchivoCodiguera(RutaCodigueraActiva())
     If Len(archivoCod) = 0 Then
-        Err.Raise vbObjectError + 103, procedimiento, "No se encontr√≥ archivo de codiguera en: " & RutaCodigueraActiva()
+        Err.Raise vbObjectError + 103, procedimiento, "No se encontrÛ archivo de codiguera en: " & RutaCodigueraActiva()
     End If
 
     etapaActual = "resolviendo carpeta de asignados actual"
@@ -147,29 +158,29 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     carpetaAsignadosActualMsg = carpetaAsignadosActual
     diagArchivosAsignadosActual = DiagnosticoArchivosExcelCarpeta(carpetaAsignadosActual)
     If Len(Dir(carpetaAsignadosActual, vbDirectory)) = 0 Then
-        Err.Raise vbObjectError + 117, procedimiento, "No existe la carpeta de asignados del a√±o " & anio & ": " & carpetaAsignadosActual
+        Err.Raise vbObjectError + 117, procedimiento, "No existe la carpeta de asignados del aÒo " & anio & ": " & carpetaAsignadosActual
     End If
 
-    etapaActual = "buscando asignados actuales por fecha de creaci√≥n"
-    archivoAsignados = ObtenerArchivoMasRecientePorFechaCreacion(carpetaAsignadosActual)
+    etapaActual = "buscando asignados actuales por fecha de creaciÛn"
+    archivoAsignados = LatestExcelByCreation(carpetaAsignadosActual)
 
     If Len(archivoAsignados) = 0 Then
-        Err.Raise vbObjectError + 118, procedimiento, "No se encontr√≥ archivo de asignados del a√±o " & anio & " en: " & carpetaAsignadosActual
+        Err.Raise vbObjectError + 118, procedimiento, "No se encontrÛ archivo de asignados del aÒo " & anio & " en: " & carpetaAsignadosActual
     End If
 
     archivoAsignadosMsg = archivoAsignados
 
     etapaActual = "abriendo archivo de ejecuciones"
-    Set wbE = Workbooks.Open(archivoEjec, ReadOnly:=True)
+    Set wbE = Workbooks.Open(archivoEjec, readOnly:=True)
 
     etapaActual = "abriendo codiguera"
-    Set wbC = Workbooks.Open(archivoCod, ReadOnly:=False)
-    If wbC.ReadOnly Then
-        Err.Raise vbObjectError + 116, procedimiento, "No se pudo actualizar la codiguera porque est√° abierta en solo lectura o bloqueada por otro usuario."
+    Set wbC = Workbooks.Open(archivoCod, readOnly:=False)
+    If wbC.readOnly Then
+        Err.Raise vbObjectError + 116, procedimiento, "No se pudo actualizar la codiguera porque est· abierta en solo lectura o bloqueada por otro usuario."
     End If
 
     etapaActual = "abriendo asignados"
-    Set wbA = Workbooks.Open(archivoAsignados, ReadOnly:=True)
+    Set wbA = Workbooks.Open(archivoAsignados, readOnly:=True)
 
     etapaActual = "leyendo hojas de origen"
     Set wsE = ObtenerHojaEjecuciones(wbE)
@@ -183,14 +194,14 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     etapaActual = "leyendo ejecuciones y acumulando"
     LeerEjecucionesYAcumular wsE, anio, mesCierre, dictCod, dictAgg, diag, dictControlEjecMensual, dictControlEjecPorClave, dictControlCompActualPorClave
 
-    If dictAgg.Count = 0 Then
+    If dictAgg.count = 0 Then
         etapaActual = "validando ejecuciones acumuladas"
         EscribirDiagnostico ThisWorkbook, diag, archivoEjec, archivoCod, anio, mesCierre
 
         Dim detalleEjecVacias As String
-        detalleEjecVacias = "No se acumul√≥ ninguna ejecuci√≥n para el a√±o " & anio & " hasta el mes " & mesCierre & "." & vbCrLf
+        detalleEjecVacias = "No se acumulÛ ninguna ejecuciÛn para el aÒo " & anio & " hasta el mes " & mesCierre & "." & vbCrLf
         detalleEjecVacias = detalleEjecVacias & "Archivo ejecuciones: " & archivoEjec & vbCrLf
-        detalleEjecVacias = detalleEjecVacias & "Revise Diagnostico_Llaves, secci√≥n Resumen ejecuciones." & vbCrLf
+        detalleEjecVacias = detalleEjecVacias & "Revise Diagnostico_Llaves, secciÛn Resumen ejecuciones." & vbCrLf
 
         Err.Raise vbObjectError + 1260, procedimiento, detalleEjecVacias
     End If
@@ -211,10 +222,10 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
         Exit Sub
     End If
 
-    If dictAsignado.Count = 0 Then
+    If dictAsignado.count = 0 Then
         EscribirDiagnostico ThisWorkbook, diag, archivoEjec, archivoCod, anio, mesCierre
         Dim detalleAsignadosVacios As String
-        detalleAsignadosVacios = "No se acumul√≥ ning√∫n asignado. Se escribi√≥ Diagnostico_Llaves con el resumen de asignados. Revise archivo de asignados, a√±o, claves presupuestales e Incluir_en_Informe. Archivo: " & archivoAsignados & vbCrLf
+        detalleAsignadosVacios = "No se acumulÛ ning˙n asignado. Se escribiÛ Diagnostico_Llaves con el resumen de asignados. Revise archivo de asignados, aÒo, claves presupuestales e Incluir_en_Informe. Archivo: " & archivoAsignados & vbCrLf
         detalleAsignadosVacios = detalleAsignadosVacios & ResumenAsignadosParaError(diag)
         Err.Raise vbObjectError + 1250, procedimiento, detalleAsignadosVacios
     End If
@@ -222,7 +233,7 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     If SumaValoresDiccionario(dictAsignado) = 0 Then
         EscribirDiagnostico ThisWorkbook, diag, archivoEjec, archivoCod, anio, mesCierre
         Dim detalleAsignadosCero As String
-        detalleAsignadosCero = "El total asignado acumulado es cero. Se escribi√≥ Diagnostico_Llaves con el resumen de asignados. Revise archivo de asignados, a√±o, claves presupuestales e Incluir_en_Informe. Archivo: " & archivoAsignados & vbCrLf
+        detalleAsignadosCero = "El total asignado acumulado es cero. Se escribiÛ Diagnostico_Llaves con el resumen de asignados. Revise archivo de asignados, aÒo, claves presupuestales e Incluir_en_Informe. Archivo: " & archivoAsignados & vbCrLf
         detalleAsignadosCero = detalleAsignadosCero & ResumenAsignadosParaError(diag)
         Err.Raise vbObjectError + 1251, procedimiento, detalleAsignadosCero
     End If
@@ -240,10 +251,10 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     End If
 
     etapaActual = "buscando archivo ejecuciones comparativo"
-    archivoEjecComparativo = ObtenerArchivoMasReciente(carpetaEjecComparativo)
+    archivoEjecComparativo = LatestExcelByCreation(carpetaEjecComparativo)
     archivoEjecComparativoMsg = archivoEjecComparativo
     If Len(archivoEjecComparativo) = 0 Then
-        Err.Raise vbObjectError + 1971, procedimiento, "No se encontr√≥ archivo de ejecuciones comparativo en: " & carpetaEjecComparativo
+        Err.Raise vbObjectError + 1971, procedimiento, "No se encontrÛ archivo de ejecuciones comparativo en: " & carpetaEjecComparativo
     End If
     diag("archivo_ejec_comparativo") = archivoEjecComparativo
     diag("anio_comparativo") = anioComparativo
@@ -257,23 +268,23 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     End If
 
     etapaActual = "buscando archivo asignados comparativo"
-    archivoAsignadosComparativo = ObtenerArchivoMasRecientePorFechaCreacion(carpetaAsignadosComparativo)
+    archivoAsignadosComparativo = LatestExcelByCreation(carpetaAsignadosComparativo)
     archivoAsignadosComparativoMsg = archivoAsignadosComparativo
     If Len(archivoAsignadosComparativo) = 0 Then
-        Err.Raise vbObjectError + 1973, procedimiento, "No se encontr√≥ archivo de asignados comparativo en: " & carpetaAsignadosComparativo
+        Err.Raise vbObjectError + 1973, procedimiento, "No se encontrÛ archivo de asignados comparativo en: " & carpetaAsignadosComparativo
     End If
     diag("archivo_asignados_comparativo") = archivoAsignadosComparativo
 
-    etapaActual = "leyendo ejecuci√≥n comparativa a√±o anterior"
-    Set wbEComp = Workbooks.Open(archivoEjecComparativo, ReadOnly:=True)
+    etapaActual = "leyendo ejecuciÛn comparativa aÒo anterior"
+    Set wbEComp = Workbooks.Open(archivoEjecComparativo, readOnly:=True)
     If wbEComp Is Nothing Then
-        Err.Raise vbObjectError + 1974, procedimiento, "Workbooks.Open devolvi√≥ Nothing para archivo de ejecuciones comparativo: " & archivoEjecComparativo
+        Err.Raise vbObjectError + 1974, procedimiento, "Workbooks.Open devolviÛ Nothing para archivo de ejecuciones comparativo: " & archivoEjecComparativo
     End If
 
     etapaActual = "abriendo archivo asignados comparativo"
-    Set wbAComp = Workbooks.Open(archivoAsignadosComparativo, ReadOnly:=True)
+    Set wbAComp = Workbooks.Open(archivoAsignadosComparativo, readOnly:=True)
     If wbAComp Is Nothing Then
-        Err.Raise vbObjectError + 1975, procedimiento, "Workbooks.Open devolvi√≥ Nothing para archivo de asignados comparativo: " & archivoAsignadosComparativo
+        Err.Raise vbObjectError + 1975, procedimiento, "Workbooks.Open devolviÛ Nothing para archivo de asignados comparativo: " & archivoAsignadosComparativo
     End If
 
     etapaActual = "obteniendo hoja ejecuciones comparativo"
@@ -301,13 +312,29 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
         Exit Sub
     End If
 
+    etapaActual = "liberando asignados comparativo antes de aplicar Ìndices"
+    CerrarWorkbookSeguro wbAComp, False, True
+    Set wsAComp = Nothing
+    Set wbAComp = Nothing
+
+    etapaActual = "liberando codiguera antes de aplicar Ìndices"
+    CerrarWorkbookSeguro wbC, False, True
+    Set wsC = Nothing
+    Set wbC = Nothing
+
     ConstruirDictComparativoActualDesdeDictAgg dictAgg, mesCierre, dictCompActual
 
-    etapaActual = "leyendo √≠ndices IPC/IMSN"
+    etapaActual = "leyendo Ìndices IPC/IMSN"
     ValidarIndicesRequeridosComparativo dictCod, dictIndicePorClave, anioComparativo, anio, mesCierre
 
-    etapaActual = "leyendo ejecuci√≥n comparativa a√±o anterior"
-    etapaActual = "aplicando actualizaci√≥n por √≠ndice"
+    etapaActual = "diagnosticando tamaÒo de ejecuciones comparativo"
+    diag("ejec_comparativo_ultima_fila") = UltimaFilaConDatos(wsEComp)
+    diag("ejec_comparativo_ultima_columna") = UltimaColConDatos(wsEComp)
+    ultimaFilaEjecComparativoMsg = CStr(diag("ejec_comparativo_ultima_fila"))
+    ultimaColEjecComparativoMsg = CStr(diag("ejec_comparativo_ultima_columna"))
+
+    etapaActual = "leyendo ejecuciÛn comparativa aÒo anterior"
+    etapaActual = "aplicando actualizaciÛn por Ìndice"
     LeerEjecucionesComparativoYAcumular wsEComp, anioComparativo, anio, mesCierre, dictCod, dictIndicePorClave, dictCompAnteriorActualizado, diag, dictControlCompAnteriorPorClave
 
     etapaActual = "cerrando archivos auxiliares"
@@ -322,7 +349,7 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     etapaActual = "creando workbook de salida"
     Set wbOut = Workbooks.Add(xlWBATWorksheet)
     Set wsBase = wbOut.Worksheets(1)
-    wsBase.Name = "Base_Agregada"
+    wsBase.name = "Base_Agregada"
 
     etapaActual = "construyendo base agregada"
     ConstruirBaseAgregadaReporte wsBase, dictAgg
@@ -332,16 +359,16 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
     etapaActual = "creando hoja Ejec. Mensual"
     etapaVisual = "iniciando hoja Ejec. Mensual"
     CrearTablaDinamicaOSalidaAgrupada wbOut, wsBase, anio, mesCierre, etapaVisual
-    Set wsBasePorc = wbOut.Worksheets.Add(After:=wbOut.Worksheets(wbOut.Worksheets.Count))
-    wsBasePorc.Name = "Base_Porc_Ejec"
+    Set wsBasePorc = wbOut.Worksheets.Add(After:=wbOut.Worksheets(wbOut.Worksheets.count))
+    wsBasePorc.name = "Base_Porc_Ejec"
     ConstruirBasePorcEjec wsBasePorc, dictAgg, dictAsignado, mesCierre
-    Set wsBaseComp = wbOut.Worksheets.Add(After:=wbOut.Worksheets(wbOut.Worksheets.Count))
-    wsBaseComp.Name = "Ejec comparada datos"
+    Set wsBaseComp = wbOut.Worksheets.Add(After:=wbOut.Worksheets(wbOut.Worksheets.count))
+    wsBaseComp.name = "Ejec comparada datos"
     ConstruirBaseEjecComparada wsBaseComp, dictCompActual, dictCompAnteriorActualizado, anio, anioComparativo
     CrearHojaComparativoAnual wbOut, wsBaseComp, anio, anioComparativo, mesCierre, etapaVisual
-    hojaReporteActual = "% ejecuci√≥n " & anio
-    etapaActual = "creando hoja % ejecuci√≥n"
-    etapaVisual = "iniciando hoja % ejecuci√≥n"
+    hojaReporteActual = "% ejecuciÛn " & anio
+    etapaActual = "creando hoja % ejecuciÛn"
+    etapaVisual = "iniciando hoja % ejecuciÛn"
     CrearHojaPorcEjecucion wbOut, wsBasePorc, anio, mesCierre, etapaVisual
 
     etapaActual = "ordenando hojas visuales"
@@ -362,7 +389,7 @@ Public Sub Generar_Reporte_GG_Desde_Panel()
         On Error GoTo EH
     End If
 
-    etapaActual = "escribiendo diagn√≥stico"
+    etapaActual = "escribiendo diagnÛstico"
     EscribirDiagnostico ThisWorkbook, diag, archivoEjec, archivoCod, anio, mesCierre
 
     etapaActual = "cerrando archivos auxiliares"
@@ -388,7 +415,7 @@ EH_CONTROL:
 
     errCtrlNum = Err.Number
     errCtrlDesc = Err.Description
-    errCtrlSource = Err.Source
+    errCtrlSource = Err.source
 
     On Error GoTo EH
 
@@ -408,7 +435,7 @@ EH_CONTROL:
 EH:
     errNum = Err.Number
     errDesc = Err.Description
-    errSource = Err.Source
+    errSource = Err.source
     errLine = Erl
 
     If Len(etapaVisual) > 0 Then
@@ -423,7 +450,7 @@ EH:
         ultimaFilaBase = "(wbOut Nothing)"
         ultimaColBase = "(wbOut Nothing)"
     Else
-        wbOutMsg = wbOut.Name
+        wbOutMsg = wbOut.name
         If HojaExiste(wbOut, "Base_Agregada") Then
             existeBase = "SI"
             ultimaFilaBase = CStr(ObtenerUltimaFilaSegura(wbOut, "Base_Agregada"))
@@ -459,6 +486,19 @@ EH:
         salidaMsg = RutaReportesGeneradosActiva()
     End If
 
+    If Len(ultimaFilaEjecComparativoMsg) = 0 Then
+        If Not diag Is Nothing Then
+            If diag.Exists("ejec_comparativo_ultima_fila") Then ultimaFilaEjecComparativoMsg = CStr(diag("ejec_comparativo_ultima_fila"))
+        End If
+    End If
+    If Len(ultimaColEjecComparativoMsg) = 0 Then
+        If Not diag Is Nothing Then
+            If diag.Exists("ejec_comparativo_ultima_columna") Then ultimaColEjecComparativoMsg = CStr(diag("ejec_comparativo_ultima_columna"))
+        End If
+    End If
+    If Len(ultimaFilaEjecComparativoMsg) = 0 Then ultimaFilaEjecComparativoMsg = "(no disponible)"
+    If Len(ultimaColEjecComparativoMsg) = 0 Then ultimaColEjecComparativoMsg = "(no disponible)"
+
     carpetaIndicesMsg = RutaCarpetaIndicesActiva()
 
     msg = "Error al generar reporte." & vbCrLf & vbCrLf
@@ -471,8 +511,8 @@ EH:
     msg = msg & "Erl: " & errLine & vbCrLf
     msg = msg & "Workbook salida: " & wbOutMsg & vbCrLf
     msg = msg & "Existe Base_Agregada: " & existeBase & vbCrLf
-    msg = msg & "√öltima fila Base_Agregada: " & ultimaFilaBase & vbCrLf
-    msg = msg & "√öltima columna Base_Agregada: " & ultimaColBase & vbCrLf
+    msg = msg & "⁄ltima fila Base_Agregada: " & ultimaFilaBase & vbCrLf
+    msg = msg & "⁄ltima columna Base_Agregada: " & ultimaColBase & vbCrLf
     msg = msg & "Nombre hoja reporte: " & IIf(Len(hojaReporteActual) > 0, hojaReporteActual, "(no determinada)") & vbCrLf
     msg = msg & "Archivo ejecuciones: " & archivoEjecMsg & vbCrLf
     msg = msg & "Archivo codiguera: " & archivoCodMsg & vbCrLf
@@ -481,11 +521,13 @@ EH:
     msg = msg & "Carpeta asignados actual: " & IIf(Len(carpetaAsignadosActualMsg) > 0, carpetaAsignadosActualMsg, "(no determinada)") & vbCrLf
     msg = msg & "Carpeta ejecuciones comparativo: " & IIf(Len(carpetaEjecComparativoMsg) > 0, carpetaEjecComparativoMsg, "(no determinada)") & vbCrLf
     msg = msg & "Archivo ejecuciones comparativo: " & IIf(Len(archivoEjecComparativoMsg) > 0, archivoEjecComparativoMsg, "(no detectado)") & vbCrLf
+    msg = msg & "⁄ltima fila ejecuciones comparativo: " & ultimaFilaEjecComparativoMsg & vbCrLf
+    msg = msg & "⁄ltima columna ejecuciones comparativo: " & ultimaColEjecComparativoMsg & vbCrLf
     msg = msg & "Carpeta asignados comparativo: " & IIf(Len(carpetaAsignadosComparativoMsg) > 0, carpetaAsignadosComparativoMsg, "(no determinada)") & vbCrLf
     msg = msg & "Archivo asignados comparativo: " & IIf(Len(archivoAsignadosComparativoMsg) > 0, archivoAsignadosComparativoMsg, "(no detectado)") & vbCrLf
-    msg = msg & "Carpeta √≠ndices: " & carpetaIndicesMsg & vbCrLf
+    msg = msg & "Carpeta Ìndices: " & carpetaIndicesMsg & vbCrLf
     msg = msg & "Salida: " & salidaMsg & vbCrLf
-    msg = msg & "Carpeta base local: " & ThisWorkbook.Path & vbCrLf
+    msg = msg & "Carpeta base local: " & ThisWorkbook.path & vbCrLf
     msg = msg & vbCrLf & DiagnosticoRutasActivas()
 
     msg = msg & vbCrLf & "Archivos candidatos ejecuciones actual:" & vbCrLf
@@ -527,7 +569,7 @@ Public Sub LeerAsignadosYAcumular(ByVal ws As Worksheet, ByVal dictCod As Object
     Set headers = MapearEncabezados(arr)
 
     ValidarColumnasAsignados headers
-    colAnio = ObtenerColumnaOpcional(headers, Array("a√±o", "anio", "ejercicio", "ej"))
+    colAnio = ObtenerColumnaOpcional(headers, Array("aÒo", "anio", "ejercicio", "ej"))
 
     For i = 2 To UBound(arr, 1)
         filasAsignadosLeidas = filasAsignadosLeidas + 1
@@ -580,7 +622,7 @@ SiguienteFila:
         sumaAsignadoArchivo, _
         sumaAsignadoAnio, _
         sumaAsignadoAcumulado, _
-        dictAsignado.Count _
+        dictAsignado.count _
     )
 End Sub
 
@@ -614,9 +656,9 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
     On Error GoTo EH
 
     Dim arr As Variant, headers As Object, i As Long, fechaValor As Date, clave As String, info As Variant, mesNum As Long, aggregateKey As String, keyAgg As String, importeMN As Double
-    Dim colFecha As Long, colFinac As Long, colDerF As Long, colPg As Long, colSpg As Long, colProy As Long
-    Dim colRubro As Long, colRAux As Long, colUe As Long, colDep As Long, colObra As Long, colDerObra As Long
-    Dim colServ As Long, colSnip As Long, colImporte As Long
+    Dim colFecha As Long, colFinac As Long, colDerF As Long, colPG As Long, colSpg As Long, colProy As Long
+    Dim colRubro As Long, colRAux As Long, colUE As Long, colDep As Long, colObra As Long, colDerObra As Long
+    Dim colServ As Long, colSNIP As Long, colImporte As Long
     Dim filasLeidas As Long, filasFechaOk As Long, filasFechaNoParseada As Long, filasAnio As Long
     Dim filasHastaMes As Long, filasClaveEnDictCod As Long, filasClaveNoIncluida As Long
     Dim sumaImporteLeido As Double, sumaImporteAnioMes As Double, sumaImporteAcumulado As Double
@@ -630,19 +672,19 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
     Set headers = MapearEncabezados(arr)
 
     colFecha = ObtenerColumna(headers, Array("fecha valor"))
-    colFinac = ObtenerColumna(headers, Array("finac c√≥digo num√©rico"))
-    colDerF = ObtenerColumna(headers, Array("der-f c√≥digo num√©rico"))
-    colPg = ObtenerColumna(headers, Array("pg c√≥digo num√©rico"))
-    colSpg = ObtenerColumna(headers, Array("spg c√≥digo num√©rico"))
-    colProy = ObtenerColumna(headers, Array("proyecto", "proy", "proyecto c√≥digo num√©rico", "proy c√≥digo num√©rico"))
-    colRubro = ObtenerColumna(headers, Array("rubro c√≥digo num√©rico"))
-    colRAux = ObtenerColumna(headers, Array("r. aux c√≥digo num√©rico"))
-    colUe = ObtenerColumna(headers, Array("ue c√≥digo num√©rico"))
-    colDep = ObtenerColumna(headers, Array("dep c√≥digo num√©rico"))
-    colObra = ObtenerColumna(headers, Array("obra c√≥digo num√©rico"))
-    colDerObra = ObtenerColumna(headers, Array("der. obra c√≥digo num√©rico"))
-    colServ = ObtenerColumna(headers, Array("serv c√≥digo num√©rico"))
-    colSnip = ObtenerColumna(headers, Array("snip c√≥digo num√©rico", "sniip c√≥digo num√©rico", "snip", "sniip"))
+    colFinac = ObtenerColumna(headers, Array("finac cÛdigo numÈrico"))
+    colDerF = ObtenerColumna(headers, Array("der-f cÛdigo numÈrico"))
+    colPG = ObtenerColumna(headers, Array("pg cÛdigo numÈrico"))
+    colSpg = ObtenerColumna(headers, Array("spg cÛdigo numÈrico"))
+    colProy = ObtenerColumna(headers, Array("proyecto", "proy", "proyecto cÛdigo numÈrico", "proy cÛdigo numÈrico"))
+    colRubro = ObtenerColumna(headers, Array("rubro cÛdigo numÈrico"))
+    colRAux = ObtenerColumna(headers, Array("r. aux cÛdigo numÈrico"))
+    colUE = ObtenerColumna(headers, Array("ue cÛdigo numÈrico"))
+    colDep = ObtenerColumna(headers, Array("dep cÛdigo numÈrico"))
+    colObra = ObtenerColumna(headers, Array("obra cÛdigo numÈrico"))
+    colDerObra = ObtenerColumna(headers, Array("der. obra cÛdigo numÈrico"))
+    colServ = ObtenerColumna(headers, Array("serv cÛdigo numÈrico"))
+    colSNIP = ObtenerColumna(headers, Array("snip cÛdigo numÈrico", "sniip cÛdigo numÈrico", "snip", "sniip"))
     colImporte = ObtenerColumna(headers, Array("importe moneda nacional"))
 
     For i = 2 To UBound(arr, 1)
@@ -651,7 +693,7 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
         importeMN = 0#
 
         If Not TryDoubleSeguro(arr(i, colImporte), importeMN) Then
-            RegistrarMuestraEjecucionNoAcumulada diag, "Importe moneda nacional inv√°lido", i, arr(i, colFecha), "", "", arr(i, colImporte)
+            RegistrarMuestraEjecucionNoAcumulada diag, "Importe moneda nacional inv·lido", i, arr(i, colFecha), "", "", arr(i, colImporte)
             GoTo SiguienteFila
         End If
 
@@ -667,7 +709,7 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
         fechaParseadaTexto = Format$(fechaValor, "yyyy-mm-dd")
 
         If Year(fechaValor) <> anio Then
-            RegistrarMuestraEjecucionNoAcumulada diag, "Fecha fuera del a√±o seleccionado", i, arr(i, colFecha), fechaParseadaTexto, "", importeMN
+            RegistrarMuestraEjecucionNoAcumulada diag, "Fecha fuera del aÒo seleccionado", i, arr(i, colFecha), fechaParseadaTexto, "", importeMN
             GoTo SiguienteFila
         End If
 
@@ -681,7 +723,7 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
         filasHastaMes = filasHastaMes + 1
         sumaImporteAnioMes = sumaImporteAnioMes + importeMN
 
-        clave = ConstruirClaveLlavePresupuestalCodiguera(arr(i, colFinac), arr(i, colDerF), arr(i, colPg), arr(i, colSpg), arr(i, colProy), arr(i, colRubro), arr(i, colRAux), arr(i, colUe), arr(i, colDep), arr(i, colObra), arr(i, colDerObra), arr(i, colServ), arr(i, colSnip))
+        clave = ConstruirClaveLlavePresupuestalCodiguera(arr(i, colFinac), arr(i, colDerF), arr(i, colPG), arr(i, colSpg), arr(i, colProy), arr(i, colRubro), arr(i, colRAux), arr(i, colUE), arr(i, colDep), arr(i, colObra), arr(i, colDerObra), arr(i, colServ), arr(i, colSNIP))
 
         If Not dictCod.Exists(clave) Then
             filasClaveNoIncluida = filasClaveNoIncluida + 1
@@ -721,7 +763,7 @@ Public Sub LeerEjecucionesYAcumular(ByVal ws As Worksheet, ByVal anio As Long, B
 SiguienteFila:
     Next i
 
-    resumenEjec = Array(filasLeidas, filasFechaOk, filasFechaNoParseada, filasAnio, filasHastaMes, filasClaveEnDictCod, filasClaveNoIncluida, sumaImporteLeido, sumaImporteAnioMes, sumaImporteAcumulado, dictAgg.Count)
+    resumenEjec = Array(filasLeidas, filasFechaOk, filasFechaNoParseada, filasAnio, filasHastaMes, filasClaveEnDictCod, filasClaveNoIncluida, sumaImporteLeido, sumaImporteAnioMes, sumaImporteAcumulado, dictAgg.count)
     diag("ejecuciones_resumen") = resumenEjec
 
     Exit Sub
@@ -744,7 +786,7 @@ Private Sub RegistrarMuestraEjecucionNoAcumulada(ByRef diag As Object, ByVal mot
     If Not diag.Exists("ejecuciones_muestra_no_acumuladas") Then Set diag("ejecuciones_muestra_no_acumuladas") = CreateObject("Scripting.Dictionary")
     Set d = diag("ejecuciones_muestra_no_acumuladas")
 
-    If d.Count >= MAX_TOTAL Then Exit Sub
+    If d.count >= MAX_TOTAL Then Exit Sub
 
     conteoMotivo = 0
     For Each item In d.Items
@@ -752,7 +794,7 @@ Private Sub RegistrarMuestraEjecucionNoAcumulada(ByRef diag As Object, ByVal mot
     Next item
     If conteoMotivo >= MAX_POR_MOTIVO Then Exit Sub
 
-    claveRegistro = CStr(d.Count + 1)
+    claveRegistro = CStr(d.count + 1)
     arr = Array(motivo, filaOrigen, TextoSeguro(fechaValorOriginal), fechaParseada, clave, importeMN)
     d(claveRegistro) = arr
 End Sub
@@ -767,7 +809,7 @@ Private Sub CompletarMesesAnioEnDictAgg(ByRef dictAgg As Object)
 
     Set dictRows = CreateObject("Scripting.Dictionary")
 
-    For Each k In dictAgg.Keys
+    For Each k In dictAgg.keys
         partes = Split(CStr(k), "|")
         If UBound(partes) >= 4 Then
             rowKey = CStr(partes(0)) & "|" & CStr(partes(1)) & "|" & CStr(partes(2)) & "|" & CStr(partes(3))
@@ -775,7 +817,7 @@ Private Sub CompletarMesesAnioEnDictAgg(ByRef dictAgg As Object)
         End If
     Next k
 
-    For Each k In dictRows.Keys
+    For Each k In dictRows.keys
         For m = 1 To 12
             fullKey = CStr(k) & "|" & CStr(m)
             If Not dictAgg.Exists(fullKey) Then dictAgg.Add fullKey, 0#
@@ -786,20 +828,20 @@ End Sub
 Public Sub ConstruirBaseAgregadaReporte(ByVal ws As Worksheet, ByVal dictAgg As Object)
     Dim fila As Long, dictKey As Variant, partes() As String, importeSalida As Double, factor As Double
     Dim arrMesesMin As Variant
-    ws.Range("A1:G1").Value = Array("Financiamiento", "Nivel_1", "Nivel_2", "Nivel_3", "MesNum", "MesNombre", "Importe")
+    ws.Range("A1:G1").Value2 = Array("Financiamiento", "Nivel_1", "Nivel_2", "Nivel_3", "MesNum", "MesNombre", "Importe")
     arrMesesMin = MesesESMin()
     factor = FactorEscalaImporte()
     fila = 2
-    For Each dictKey In dictAgg.Keys
+    For Each dictKey In dictAgg.keys
         partes = Split(CStr(dictKey), "|")
-        ws.Cells(fila, 1).Value = LimpiarTexto(CStr(partes(0)))
-        ws.Cells(fila, 2).Value = LimpiarTexto(CStr(partes(1)))
-        ws.Cells(fila, 3).Value = LimpiarTexto(CStr(partes(2)))
-        ws.Cells(fila, 4).Value = LimpiarTexto(CStr(partes(3)))
-        ws.Cells(fila, 5).Value = CLng(partes(4))
-        ws.Cells(fila, 6).Value = arrMesesMin(CLng(partes(4)) - 1)
+        ws.Cells(fila, 1).value = LimpiarTexto(CStr(partes(0)))
+        ws.Cells(fila, 2).value = LimpiarTexto(CStr(partes(1)))
+        ws.Cells(fila, 3).value = LimpiarTexto(CStr(partes(2)))
+        ws.Cells(fila, 4).value = LimpiarTexto(CStr(partes(3)))
+        ws.Cells(fila, 5).value = CLng(partes(4))
+        ws.Cells(fila, 6).value = arrMesesMin(CLng(partes(4)) - 1)
         importeSalida = CDbl(dictAgg(dictKey)) / factor
-        ws.Cells(fila, 7).Value = importeSalida
+        ws.Cells(fila, 7).value = importeSalida
         fila = fila + 1
     Next dictKey
 End Sub
@@ -807,17 +849,18 @@ End Sub
 Public Function GuardarReporteLiviano(ByVal wbOut As Workbook, ByVal anio As Long, ByVal mesNum As Long) As String
     Dim ruta As String, fileName As String
     Dim carpetaSalida As String
+    Dim fechaReporte As Date
     On Error GoTo EH
 
-    carpetaSalida = RutaReportesGeneradosActiva()
-    AsegurarCarpetaExiste carpetaSalida
+    fechaReporte = DateSerial(anio, mesNum + 1, 0)
+    carpetaSalida = RutaMesReportesGeneradosGG(anio, mesNum)
     fileName = "Informe_GG_Ejecucion_Mensual_" & anio & "_" & Format$(mesNum, "00") & "_" & Format$(Now, "yyyymmdd_hhnn") & ".xlsx"
     ruta = CombinarRuta(carpetaSalida, fileName)
     wbOut.SaveAs ruta, xlOpenXMLWorkbook
     GuardarReporteLiviano = ruta
     Exit Function
 EH:
-    Err.Raise Err.Number, "GuardarReporteLiviano", "Error guardando reporte liviano: " & Err.Description & " | Ruta: " & ruta
+    Err.Raise Err.Number, "GuardarReporteLiviano", "Error guardando reporte liviano: " & Err.Description & " | Fecha: " & Format$(fechaReporte, "yyyy-mm-dd") & " | Ruta: " & ruta
 End Function
 
 
@@ -836,19 +879,19 @@ Private Function PrepararHojaDiagnosticoLimpia(ByVal wb As Workbook) As Workshee
     On Error GoTo EH
 
     If ws Is Nothing Then
-        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.Count))
-        ws.Name = DIAG_SHEET_NAME
+        Set ws = wb.Worksheets.Add(After:=wb.Worksheets(wb.Worksheets.count))
+        ws.name = DIAG_SHEET_NAME
     Else
         ws.Visible = xlSheetVisible
     End If
 
     If ws.AutoFilterMode Then ws.AutoFilterMode = False
 
-    Do While ws.ListObjects.Count > 0
+    Do While ws.ListObjects.count > 0
         ws.ListObjects(1).Delete
     Loop
 
-    Do While ws.Shapes.Count > 0
+    Do While ws.Shapes.count > 0
         ws.Shapes(1).Delete
     Loop
 
@@ -876,57 +919,57 @@ Public Sub EscribirDiagnostico(ByVal wb As Workbook, ByVal diag As Object, ByVal
     Set ws = PrepararHojaDiagnosticoLimpia(wb)
 
     filaActual = 1
-    ws.Cells(filaActual, 1).Value = "Campo": ws.Cells(filaActual, 2).Value = "Valor"
+    ws.Cells(filaActual, 1).value = "Campo": ws.Cells(filaActual, 2).value = "Valor"
     filaActual = filaActual + 1
 
-    ws.Cells(filaActual, 1).Value = "Archivo ejecuciones": ws.Cells(filaActual, 2).Value = archivoEjec: filaActual = filaActual + 1
-    ws.Cells(filaActual, 1).Value = "Archivo codiguera": ws.Cells(filaActual, 2).Value = archivoCod: filaActual = filaActual + 1
-    ws.Cells(filaActual, 1).Value = "A√±o": ws.Cells(filaActual, 2).Value = anio: filaActual = filaActual + 1
-    ws.Cells(filaActual, 1).Value = "Mes cierre": ws.Cells(filaActual, 2).Value = mesNum: filaActual = filaActual + 1
+    ws.Cells(filaActual, 1).value = "Archivo ejecuciones": ws.Cells(filaActual, 2).value = archivoEjec: filaActual = filaActual + 1
+    ws.Cells(filaActual, 1).value = "Archivo codiguera": ws.Cells(filaActual, 2).value = archivoCod: filaActual = filaActual + 1
+    ws.Cells(filaActual, 1).value = "AÒo": ws.Cells(filaActual, 2).value = anio: filaActual = filaActual + 1
+    ws.Cells(filaActual, 1).value = "Mes cierre": ws.Cells(filaActual, 2).value = mesNum: filaActual = filaActual + 1
 
-    If diag.Exists("archivo_ejec_comparativo") Then ws.Cells(2, 4).Value = "Archivo ejecuciones comparativo": ws.Cells(2, 5).Value = diag("archivo_ejec_comparativo")
-    If diag.Exists("archivo_asignados_comparativo") Then ws.Cells(3, 4).Value = "Archivo asignados comparativo": ws.Cells(3, 5).Value = diag("archivo_asignados_comparativo")
-    If diag.Exists("anio_comparativo") Then ws.Cells(4, 4).Value = "A√±o comparativo": ws.Cells(4, 5).Value = diag("anio_comparativo")
+    If diag.Exists("archivo_ejec_comparativo") Then ws.Cells(2, 4).value = "Archivo ejecuciones comparativo": ws.Cells(2, 5).value = diag("archivo_ejec_comparativo")
+    If diag.Exists("archivo_asignados_comparativo") Then ws.Cells(3, 4).value = "Archivo asignados comparativo": ws.Cells(3, 5).value = diag("archivo_asignados_comparativo")
+    If diag.Exists("anio_comparativo") Then ws.Cells(4, 4).value = "AÒo comparativo": ws.Cells(4, 5).value = diag("anio_comparativo")
 
     filaActual = filaActual + 1
 
     If diag.Exists("ejecuciones_resumen") Then
         it = diag("ejecuciones_resumen")
 
-        ws.Cells(filaActual, 1).Value = "Resumen ejecuciones"
+        ws.Cells(filaActual, 1).value = "Resumen ejecuciones"
         ws.Cells(filaActual, 1).Font.Bold = True
         filaActual = filaActual + 1
 
-        ws.Cells(filaActual, 1).Value = "Filas le√≠das ejecuciones": ws.Cells(filaActual, 2).Value = it(0): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas con fecha parseada": ws.Cells(filaActual, 2).Value = it(1): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas con fecha no parseada": ws.Cells(filaActual, 2).Value = it(2): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas del a√±o seleccionado": ws.Cells(filaActual, 2).Value = it(3): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas hasta mes de cierre": ws.Cells(filaActual, 2).Value = it(4): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas con llave incluida en dictCod": ws.Cells(filaActual, 2).Value = it(5): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas con llave no incluida": ws.Cells(filaActual, 2).Value = it(6): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total importe le√≠do": ws.Cells(filaActual, 2).Value = it(7): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total importe a√±o/mes": ws.Cells(filaActual, 2).Value = it(8): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total importe acumulado": ws.Cells(filaActual, 2).Value = it(9): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Claves acumuladas dictAgg": ws.Cells(filaActual, 2).Value = it(10): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas leÌdas ejecuciones": ws.Cells(filaActual, 2).value = it(0): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas con fecha parseada": ws.Cells(filaActual, 2).value = it(1): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas con fecha no parseada": ws.Cells(filaActual, 2).value = it(2): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas del aÒo seleccionado": ws.Cells(filaActual, 2).value = it(3): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas hasta mes de cierre": ws.Cells(filaActual, 2).value = it(4): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas con llave incluida en dictCod": ws.Cells(filaActual, 2).value = it(5): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas con llave no incluida": ws.Cells(filaActual, 2).value = it(6): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total importe leÌdo": ws.Cells(filaActual, 2).value = it(7): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total importe aÒo/mes": ws.Cells(filaActual, 2).value = it(8): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total importe acumulado": ws.Cells(filaActual, 2).value = it(9): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Claves acumuladas dictAgg": ws.Cells(filaActual, 2).value = it(10): filaActual = filaActual + 1
 
         filaActual = filaActual + 1
     End If
 
     If diag.Exists("ejecuciones_muestra_no_acumuladas") Then
-        ws.Cells(filaActual, 1).Value = "Muestra de ejecuciones no acumuladas"
+        ws.Cells(filaActual, 1).value = "Muestra de ejecuciones no acumuladas"
         ws.Cells(filaActual, 1).Font.Bold = True
         filaActual = filaActual + 1
 
-        ws.Range("A" & filaActual & ":F" & filaActual).Value = Array("Motivo", "Fila origen", "Fecha valor original", "Fecha parseada", "Clave calculada", "Importe moneda nacional")
+        ws.Range("A" & filaActual & ":F" & filaActual).Value2 = Array("Motivo", "Fila origen", "Fecha valor original", "Fecha parseada", "Clave calculada", "Importe moneda nacional")
         ws.Range("A" & filaActual & ":F" & filaActual).Font.Bold = True
         ws.Range("A" & filaActual & ":F" & filaActual).Interior.Color = RGB(242, 242, 242)
         filaActual = filaActual + 1
 
         Set d = diag("ejecuciones_muestra_no_acumuladas")
         muestraCount = 0
-        For Each k In d.Keys
+        For Each k In d.keys
             it = d(k)
-            ws.Range("A" & filaActual & ":F" & filaActual).Value = it
+            ws.Range("A" & filaActual & ":F" & filaActual).value = it
             filaActual = filaActual + 1
             muestraCount = muestraCount + 1
             If muestraCount >= 50 Then Exit For
@@ -937,34 +980,34 @@ Public Sub EscribirDiagnostico(ByVal wb As Workbook, ByVal diag As Object, ByVal
 
     If diag.Exists("asignados_resumen") Then
         it = diag("asignados_resumen")
-        ws.Cells(filaActual, 1).Value = "Archivo asignados detectado": ws.Cells(filaActual, 2).Value = it(0): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas archivo asignados": ws.Cells(filaActual, 2).Value = it(1): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas usadas a√±o seleccionado": ws.Cells(filaActual, 2).Value = it(2): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas con clave en dictCod": ws.Cells(filaActual, 2).Value = it(3): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas clave en codiguera no incluidas": ws.Cells(filaActual, 2).Value = it(4): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Filas nuevas": ws.Cells(filaActual, 2).Value = it(5): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total Asignado le√≠do": ws.Cells(filaActual, 2).Value = it(6): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total Asignado del a√±o": ws.Cells(filaActual, 2).Value = it(7): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Total Asignado acumulado": ws.Cells(filaActual, 2).Value = it(8): filaActual = filaActual + 1
-        ws.Cells(filaActual, 1).Value = "Claves acumuladas dictAsignado": ws.Cells(filaActual, 2).Value = it(9): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Archivo asignados detectado": ws.Cells(filaActual, 2).value = it(0): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas archivo asignados": ws.Cells(filaActual, 2).value = it(1): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas usadas aÒo seleccionado": ws.Cells(filaActual, 2).value = it(2): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas con clave en dictCod": ws.Cells(filaActual, 2).value = it(3): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas clave en codiguera no incluidas": ws.Cells(filaActual, 2).value = it(4): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Filas nuevas": ws.Cells(filaActual, 2).value = it(5): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total Asignado leÌdo": ws.Cells(filaActual, 2).value = it(6): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total Asignado del aÒo": ws.Cells(filaActual, 2).value = it(7): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Total Asignado acumulado": ws.Cells(filaActual, 2).value = it(8): filaActual = filaActual + 1
+        ws.Cells(filaActual, 1).value = "Claves acumuladas dictAsignado": ws.Cells(filaActual, 2).value = it(9): filaActual = filaActual + 1
     End If
 
     filaActual = filaActual + 1
 
     If diag.Exists("asignados_faltantes") Then
-        ws.Cells(filaActual, 1).Value = "Llaves nuevas agregadas a codiguera - pendientes de clasificaci√≥n"
+        ws.Cells(filaActual, 1).value = "Llaves nuevas agregadas a codiguera - pendientes de clasificaciÛn"
         ws.Cells(filaActual, 1).Font.Bold = True
         filaActual = filaActual + 1
 
-        ws.Range("A" & filaActual & ":R" & filaActual).Value = Array("Origen", "Archivo", "Fila origen asignados", "Clave normalizada", "Finac", "Der-F", "PG", "Spg", "Proy", "Rubro", "R. Aux", "UE", "Dep", "Obra", "Der. Obra", "Serv", "SNIIP", "Estado")
+        ws.Range("A" & filaActual & ":R" & filaActual).Value2 = Array("Origen", "Archivo", "Fila origen asignados", "Clave normalizada", "Finac", "Der-F", "PG", "Spg", "Proy", "Rubro", "R. Aux", "UE", "Dep", "Obra", "Der. Obra", "Serv", "SNIIP", "Estado")
         ws.Range("A" & filaActual & ":R" & filaActual).Font.Bold = True
         ws.Range("A" & filaActual & ":R" & filaActual).Interior.Color = RGB(242, 242, 242)
         filaActual = filaActual + 1
 
         Set d = diag("asignados_faltantes")
-        For Each k In d.Keys
+        For Each k In d.keys
             it = d(k)
-            ws.Range("A" & filaActual & ":R" & filaActual).Value = it
+            ws.Range("A" & filaActual & ":R" & filaActual).value = it
             filaActual = filaActual + 1
         Next k
 
@@ -972,19 +1015,19 @@ Public Sub EscribirDiagnostico(ByVal wb As Workbook, ByVal diag As Object, ByVal
     End If
 
     If diag.Exists("comparativo_asignados_faltantes") Then
-        ws.Cells(filaActual, 1).Value = "Llaves nuevas del asignado comparativo agregadas a codiguera - pendientes de clasificaci√≥n e √≠ndice"
+        ws.Cells(filaActual, 1).value = "Llaves nuevas del asignado comparativo agregadas a codiguera - pendientes de clasificaciÛn e Ìndice"
         ws.Cells(filaActual, 1).Font.Bold = True
         filaActual = filaActual + 1
 
-        ws.Range("A" & filaActual & ":R" & filaActual).Value = Array("Origen", "Archivo", "Fila origen asignados", "Clave normalizada", "Finac", "Der-F", "PG", "Spg", "Proy", "Rubro", "R. Aux", "UE", "Dep", "Obra", "Der. Obra", "Serv", "SNIIP", "Estado")
+        ws.Range("A" & filaActual & ":R" & filaActual).Value2 = Array("Origen", "Archivo", "Fila origen asignados", "Clave normalizada", "Finac", "Der-F", "PG", "Spg", "Proy", "Rubro", "R. Aux", "UE", "Dep", "Obra", "Der. Obra", "Serv", "SNIIP", "Estado")
         ws.Range("A" & filaActual & ":R" & filaActual).Font.Bold = True
         ws.Range("A" & filaActual & ":R" & filaActual).Interior.Color = RGB(242, 242, 242)
         filaActual = filaActual + 1
 
         Set d = diag("comparativo_asignados_faltantes")
-        For Each k In d.Keys
+        For Each k In d.keys
             it = d(k)
-            ws.Range("A" & filaActual & ":R" & filaActual).Value = it
+            ws.Range("A" & filaActual & ":R" & filaActual).value = it
             filaActual = filaActual + 1
         Next k
 
@@ -1019,18 +1062,18 @@ Private Function ResumenAsignadosParaError(ByVal diag As Object) As String
 
     it = diag("asignados_resumen")
 
-    mensaje = "Filas asignados le√≠das: " & CStr(it(1)) & vbCrLf
-    mensaje = mensaje & "Filas asignados del a√±o: " & CStr(it(2)) & vbCrLf
+    mensaje = "Filas asignados leÌdas: " & CStr(it(1)) & vbCrLf
+    mensaje = mensaje & "Filas asignados del aÒo: " & CStr(it(2)) & vbCrLf
     mensaje = mensaje & "Claves acumuladas en dictCod: " & CStr(it(3)) & vbCrLf
     mensaje = mensaje & "Claves existentes pero no incluidas: " & CStr(it(4)) & vbCrLf
     mensaje = mensaje & "Claves nuevas: " & CStr(it(5)) & vbCrLf
-    mensaje = mensaje & "Total Asignado le√≠do: " & Format(it(6), "#,##0") & vbCrLf
-    mensaje = mensaje & "Total Asignado del a√±o: " & Format(it(7), "#,##0") & vbCrLf
+    mensaje = mensaje & "Total Asignado leÌdo: " & Format(it(6), "#,##0") & vbCrLf
+    mensaje = mensaje & "Total Asignado del aÒo: " & Format(it(7), "#,##0") & vbCrLf
     mensaje = mensaje & "Total Asignado acumulado: " & Format(it(8), "#,##0") & vbCrLf
     mensaje = mensaje & "Cantidad claves dictAsignado: " & CStr(it(9))
 
     If CLng(0 + it(2)) = 0 Then
-        mensaje = mensaje & vbCrLf & "Atenci√≥n: el archivo de asignados no tiene filas para el a√±o seleccionado. Revise si el archivo corresponde al a√±o del reporte."
+        mensaje = mensaje & vbCrLf & "AtenciÛn: el archivo de asignados no tiene filas para el aÒo seleccionado. Revise si el archivo corresponde al aÒo del reporte."
     End If
 
     ResumenAsignadosParaError = mensaje
@@ -1038,7 +1081,7 @@ End Function
 
 Private Function SumaValoresDiccionario(ByVal d As Object) As Double
     Dim k As Variant
-    For Each k In d.Keys
+    For Each k In d.keys
         SumaValoresDiccionario = SumaValoresDiccionario + CDbl(d(k))
     Next k
 End Function
@@ -1057,9 +1100,9 @@ Private Sub ValidarColumnasAsignados(ByVal headers As Object)
     For i = LBound(req) To UBound(req)
         If Not headers.Exists(CStr(req(i))) Then
             If CStr(req(i)) = "asignado" Then
-                Err.Raise vbObjectError + 1201, "LeerAsignadosYAcumular", "No se encontr√≥ la columna 'Asignado' en el archivo de asignados. No se puede generar la hoja % ejecuci√≥n."
+                Err.Raise vbObjectError + 1201, "LeerAsignadosYAcumular", "No se encontrÛ la columna 'Asignado' en el archivo de asignados. No se puede generar la hoja % ejecuciÛn."
             Else
-                Err.Raise vbObjectError + 1202, "LeerAsignadosYAcumular", "No se encontr√≥ la columna '" & CStr(req(i)) & "' en el archivo de asignados. No se puede construir la llave presupuestal."
+                Err.Raise vbObjectError + 1202, "LeerAsignadosYAcumular", "No se encontrÛ la columna '" & CStr(req(i)) & "' en el archivo de asignados. No se puede construir la llave presupuestal."
             End If
         End If
     Next i
@@ -1131,38 +1174,38 @@ Private Sub RegistrarYAgregarLlaveAsignadoFaltante( _
     wsC.Rows(lastR).Copy: wsC.Rows(newR).PasteSpecial xlPasteFormats: wsC.Rows(newR).PasteSpecial xlPasteValidation
     Application.CutCopyMode = False
     Set hdrC = MapearEncabezados(wsC.Range(wsC.Cells(1, 1), wsC.Cells(1, UltimaColConDatos(wsC))).Value2)
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("finac"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("finac"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("der-f"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("der-f"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("pg"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("pg"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("spg"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("spg"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("proy"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("proy"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("rubro"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("rubro"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("r. aux"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("r. aux"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("ue"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("ue"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("dep"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("dep"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("obra"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("obra"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("der. obra"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("der. obra"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("serv"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("serv"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("sniip"))).Value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("sniip"))))
-    wsC.Cells(newR, ObtenerColumna(hdrC, Array("clave llave presupuestal"))).Value = clave
-    CompletarCodigoSiExiste wsC, hdrC, newR, "finac c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("finac")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "der-f c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("der-f")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "pg c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("pg")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "spg c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("spg")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "rubro c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("rubro")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "r. aux c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("r. aux")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "ue c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("ue")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "dep c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("dep")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "obra c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("obra")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "der. obra c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("der. obra")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "serv c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("serv")))
-    CompletarCodigoSiExiste wsC, hdrC, newR, "snip c√≥digo num√©rico", arr(fila, ObtenerColumna(headers, Array("sniip")))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("finac"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("finac"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("der-f"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("der-f"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("pg"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("pg"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("spg"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("spg"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("proy"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("proy"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("rubro"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("rubro"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("r. aux"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("r. aux"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("ue"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("ue"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("dep"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("dep"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("obra"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("obra"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("der. obra"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("der. obra"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("serv"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("serv"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("sniip"))).value = TextoSeguro(arr(fila, ObtenerColumna(headers, Array("sniip"))))
+    wsC.Cells(newR, ObtenerColumna(hdrC, Array("clave llave presupuestal"))).value = clave
+    CompletarCodigoSiExiste wsC, hdrC, newR, "finac cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("finac")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "der-f cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("der-f")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "pg cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("pg")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "spg cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("spg")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "rubro cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("rubro")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "r. aux cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("r. aux")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "ue cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("ue")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "dep cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("dep")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "obra cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("obra")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "der. obra cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("der. obra")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "serv cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("serv")))
+    CompletarCodigoSiExiste wsC, hdrC, newR, "snip cÛdigo numÈrico", arr(fila, ObtenerColumna(headers, Array("sniip")))
 End Sub
 
 Private Sub CompletarCodigoSiExiste(ByVal ws As Worksheet, ByVal headers As Object, ByVal fila As Long, ByVal nombreColumna As String, ByVal valor As Variant)
     Dim col As Long
     col = ObtenerColumnaOpcional(headers, Array(nombreColumna))
-    If col > 0 Then ws.Cells(fila, col).Value = Split(ConstruirClaveLlavePresupuestalCodiguera(valor, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "-")(0)
+    If col > 0 Then ws.Cells(fila, col).value = Split(ConstruirClaveLlavePresupuestalCodiguera(valor, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), "-")(0)
 End Sub
 
 Private Function NormalizarPeriodoIndiceDesdeValor(ByVal valor As Variant) As String
@@ -1212,7 +1255,7 @@ Private Function TipoIndiceDesdeRutaArchivo(ByVal rutaArchivoIndice As String) A
     ElseIf InStr(1, nombre, "IPC", vbTextCompare) > 0 Then
         TipoIndiceDesdeRutaArchivo = "IPC"
     Else
-        TipoIndiceDesdeRutaArchivo = "√≠ndice"
+        TipoIndiceDesdeRutaArchivo = "Ìndice"
     End If
 End Function
 
@@ -1244,7 +1287,7 @@ Public Function LeerValorIndice(ByVal rutaArchivoIndice As String, ByVal anio As
     tipoIndice = TipoIndiceDesdeRutaArchivo(rutaArchivoIndice)
     nombreArchivo = NombreArchivoDesdeRuta(rutaArchivoIndice)
 
-    Set wb = Workbooks.Open(rutaArchivoIndice, ReadOnly:=True)
+    Set wb = Workbooks.Open(rutaArchivoIndice, readOnly:=True)
     Set ws = wb.Worksheets(1)
     lr = UltimaFilaConDatos(ws)
 
@@ -1258,13 +1301,13 @@ Public Function LeerValorIndice(ByVal rutaArchivoIndice As String, ByVal anio As
             If IsError(vB) Or IsNull(vB) Or IsEmpty(vB) Then
                 CerrarWorkbookSeguro wb, False
                 Err.Raise vbObjectError + 1982, "LeerValorIndice", _
-                    "El √≠ndice " & tipoIndice & " para " & periodo & " est√° vac√≠o o tiene error en el archivo " & nombreArchivo & ". Actualice la planilla de √≠ndices antes de generar el comparativo."
+                    "El Ìndice " & tipoIndice & " para " & periodo & " est· vacÌo o tiene error en el archivo " & nombreArchivo & ". Actualice la planilla de Ìndices antes de generar el comparativo."
             End If
 
             If Not IsNumeric(vB) Then
                 CerrarWorkbookSeguro wb, False
                 Err.Raise vbObjectError + 1982, "LeerValorIndice", _
-                    "El √≠ndice " & tipoIndice & " para " & periodo & " no es num√©rico en el archivo " & nombreArchivo & ". Valor encontrado: " & TextoSeguro(vB) & ". Actualice la planilla de √≠ndices antes de generar el comparativo."
+                    "El Ìndice " & tipoIndice & " para " & periodo & " no es numÈrico en el archivo " & nombreArchivo & ". Valor encontrado: " & TextoSeguro(vB) & ". Actualice la planilla de Ìndices antes de generar el comparativo."
             End If
 
             LeerValorIndice = CDbl(vB)
@@ -1276,7 +1319,7 @@ Public Function LeerValorIndice(ByVal rutaArchivoIndice As String, ByVal anio As
     CerrarWorkbookSeguro wb, False
 
     Err.Raise vbObjectError + 1981, "LeerValorIndice", _
-        "No se encontr√≥ el √≠ndice " & tipoIndice & " para " & periodo & " en el archivo " & nombreArchivo & ". Actualice la planilla de √≠ndices antes de generar el comparativo."
+        "No se encontrÛ el Ìndice " & tipoIndice & " para " & periodo & " en el archivo " & nombreArchivo & ". Actualice la planilla de Ìndices antes de generar el comparativo."
 
     Exit Function
 EH:
@@ -1286,7 +1329,7 @@ EH:
 
     n = Err.Number
     d = Err.Description
-    src = Err.Source
+    src = Err.source
 
     On Error Resume Next
     CerrarWorkbookSeguro wb, False
@@ -1296,7 +1339,7 @@ EH:
         Err.Raise n, "LeerValorIndice", d
     Else
         Err.Raise n, "LeerValorIndice", _
-            "Error leyendo √≠ndice " & tipoIndice & "." & vbCrLf & _
+            "Error leyendo Ìndice " & tipoIndice & "." & vbCrLf & _
             "Archivo: " & rutaArchivoIndice & vbCrLf & _
             "Periodo buscado: " & periodo & vbCrLf & _
             "Err.Source original: " & src & vbCrLf & _
@@ -1314,16 +1357,16 @@ Public Sub ValidarIndicesRequeridosComparativo(ByVal dictCod As Object, ByVal di
     Set cacheDetalles = CreateObject("Scripting.Dictionary")
     Set indicesRequeridos = CreateObject("Scripting.Dictionary")
 
-    For Each clave In dictCod.Keys
+    For Each clave In dictCod.keys
         If Not dictIndicePorClave.Exists(CStr(clave)) Then
             Err.Raise vbObjectError + 1990, "ValidarIndicesRequeridosComparativo", _
-                "La llave " & CStr(clave) & " est√° incluida en informe pero no tiene Indice informado en codiguera."
+                "La llave " & CStr(clave) & " est· incluida en informe pero no tiene Indice informado en codiguera."
         End If
 
         tipoIndice = UCase$(Trim$(TextoSeguro(dictIndicePorClave(CStr(clave)))))
         If Len(tipoIndice) = 0 Then
             Err.Raise vbObjectError + 1990, "ValidarIndicesRequeridosComparativo", _
-                "La llave " & CStr(clave) & " est√° incluida en informe pero tiene Indice vac√≠o en codiguera."
+                "La llave " & CStr(clave) & " est· incluida en informe pero tiene Indice vacÌo en codiguera."
         End If
 
         If tipoIndice = "IPC GRAL" Or tipoIndice = "IPC GENERAL" Then tipoIndice = "IPC"
@@ -1331,13 +1374,13 @@ Public Sub ValidarIndicesRequeridosComparativo(ByVal dictCod As Object, ByVal di
 
         If tipoIndice <> "IPC" And tipoIndice <> "IMSN" Then
             Err.Raise vbObjectError + 1995, "ValidarIndicesRequeridosComparativo", _
-                "√çndice inv√°lido para llave " & CStr(clave) & ": '" & TextoSeguro(dictIndicePorClave(CStr(clave))) & "'. Debe ser IPC o IMSN."
+                "Õndice inv·lido para llave " & CStr(clave) & ": '" & TextoSeguro(dictIndicePorClave(CStr(clave))) & "'. Debe ser IPC o IMSN."
         End If
 
         If Not indicesRequeridos.Exists(tipoIndice) Then indicesRequeridos.Add tipoIndice, True
     Next clave
 
-    For Each k In indicesRequeridos.Keys
+    For Each k In indicesRequeridos.keys
         ObtenerDetalleActualizacionIndice CStr(k), anioBase, anioDestino, mesCierre, cacheDetalles
     Next k
 End Sub
@@ -1352,7 +1395,7 @@ Public Function ObtenerDetalleActualizacionIndice(ByVal tipoIndice As String, By
     ruta = ResolverArchivoIndice(t)
     idxDestino = LeerValorIndice(ruta, anioDestino, mesCierre)
     idxBase = LeerValorIndice(ruta, anioBase, mesCierre)
-    If idxBase = 0 Then Err.Raise vbObjectError + 1983, "ObtenerDetalleActualizacionIndice", "El √≠ndice base es 0 para " & t
+    If idxBase = 0 Then Err.Raise vbObjectError + 1983, "ObtenerDetalleActualizacionIndice", "El Ìndice base es 0 para " & t
     ratio = idxDestino / idxBase
     det(0) = t: det(1) = ruta: det(2) = ClavePeriodoIndice(anioBase, mesCierre): det(3) = idxBase
     det(4) = ClavePeriodoIndice(anioDestino, mesCierre): det(5) = idxDestino: det(6) = ratio
@@ -1368,7 +1411,7 @@ End Function
 
 Public Sub ConstruirDictComparativoActualDesdeDictAgg(ByVal dictAgg As Object, ByVal mesCierre As Long, ByRef dictCompActual As Object)
     Dim k As Variant, p() As String, keyComp As String, m As Long
-    For Each k In dictAgg.Keys
+    For Each k In dictAgg.keys
         p = Split(CStr(k), "|")
         If UBound(p) >= 4 Then
             m = CLng(p(4))
@@ -1382,66 +1425,105 @@ Public Sub ConstruirDictComparativoActualDesdeDictAgg(ByVal dictAgg As Object, B
 End Sub
 
 Public Sub LeerEjecucionesComparativoYAcumular(ByVal ws As Worksheet, ByVal anioBase As Long, ByVal anioDestino As Long, ByVal mesCierre As Long, ByVal dictCod As Object, ByVal dictIndicePorClave As Object, ByRef dictCompAnteriorActualizado As Object, ByRef diag As Object, Optional ByRef dictControlCompAnteriorPorClave As Object = Nothing)
-    Dim arr As Variant, headers As Object, i As Long, fechaValor As Date, clave As String, info As Variant
+    Const TAMANIO_BLOQUE As Long = 25000
+
+    Dim arrHeader As Variant, arr As Variant, headers As Object, i As Long, fechaValor As Date, clave As String, info As Variant
     Dim keyAgg As String, importeMN As Double, tipoIndice As String, factor As Double
     Dim cacheFactores As Object, det As Variant
     Dim ctlComp As Variant
     Dim importeOriginalMN As Double
+    Dim ultimaFila As Long, ultimaCol As Long
+    Dim filaInicio As Long, filaFin As Long
+    Dim colFecha As Long, colFinac As Long, colDerF As Long, colPG As Long, colSpg As Long, colProy As Long
+    Dim colRubro As Long, colRAux As Long, colUE As Long, colDep As Long, colObra As Long, colDerObra As Long
+    Dim colServ As Long, colSNIP As Long, colImporte As Long
+
     Set cacheFactores = CreateObject("Scripting.Dictionary")
-    arr = ws.Range(ws.Cells(1, 1), ws.Cells(UltimaFilaConDatos(ws), UltimaColConDatos(ws))).Value2
-    Set headers = MapearEncabezados(arr)
-    For i = 2 To UBound(arr, 1)
-        If TryObtenerFechaValorSeguro(arr(i, ObtenerColumna(headers, Array("fecha valor"))), fechaValor) Then
-            If Year(fechaValor) = anioBase And Month(fechaValor) <= mesCierre Then
-                clave = ConstruirClaveLlavePresupuestalCodiguera(arr(i, ObtenerColumna(headers, Array("finac c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("der-f c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("pg c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("spg c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("proyecto", "proy"))), arr(i, ObtenerColumna(headers, Array("rubro c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("r. aux c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("ue c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("dep c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("obra c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("der. obra c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("serv c√≥digo num√©rico"))), arr(i, ObtenerColumna(headers, Array("snip c√≥digo num√©rico"))))
-                If dictCod.Exists(clave) Then
-                    If Not dictIndicePorClave.Exists(clave) Then
-                        Err.Raise vbObjectError + 1990, "LeerEjecucionesComparativoYAcumular", "La llave " & clave & " est√° incluida en informe pero no tiene Indice informado en codiguera."
-                    End If
-                    tipoIndice = Trim$(TextoSeguro(dictIndicePorClave(clave)))
-                    If Len(tipoIndice) = 0 Then
-                        Err.Raise vbObjectError + 1990, "LeerEjecucionesComparativoYAcumular", "La llave " & clave & " est√° incluida en informe pero tiene Indice vac√≠o en codiguera."
-                    End If
-                    det = ObtenerDetalleActualizacionIndice(tipoIndice, anioBase, anioDestino, mesCierre, cacheFactores)
-                    factor = CDbl(det(6))
-                    info = dictCod(clave)
-                    keyAgg = CStr(info(0)) & "|" & CStr(info(1)) & "|" & CStr(info(2)) & "|" & CStr(info(3))
-                    importeOriginalMN = CDbl(0 + arr(i, ObtenerColumna(headers, Array("importe moneda nacional"))))
-                    importeMN = importeOriginalMN * factor
-                    If Not dictCompAnteriorActualizado.Exists(keyAgg) Then dictCompAnteriorActualizado.Add keyAgg, 0#
-                    dictCompAnteriorActualizado(keyAgg) = dictCompAnteriorActualizado(keyAgg) + importeMN
-                    If Not dictControlCompAnteriorPorClave Is Nothing Then
-                        If Not dictControlCompAnteriorPorClave.Exists(clave) Then dictControlCompAnteriorPorClave.Add clave, Array(0#, 0, CStr(info(0)), CStr(info(1)), CStr(info(2)), CStr(info(3)), det(0), det(1), det(2), det(3), det(4), det(5), det(6))
-                        ctlComp = dictControlCompAnteriorPorClave(clave)
-                        ctlComp(0) = CDbl(ctlComp(0)) + importeOriginalMN
-                        ctlComp(1) = CLng(ctlComp(1)) + 1
-                        dictControlCompAnteriorPorClave(clave) = ctlComp
+
+    ultimaFila = UltimaFilaConDatos(ws)
+    ultimaCol = UltimaColConDatos(ws)
+    diag("ejec_comparativo_ultima_fila") = ultimaFila
+    diag("ejec_comparativo_ultima_columna") = ultimaCol
+
+    arrHeader = ws.Range(ws.Cells(1, 1), ws.Cells(1, ultimaCol)).Value2
+    Set headers = MapearEncabezados(arrHeader)
+
+    colFecha = ObtenerColumna(headers, Array("fecha valor"))
+    colFinac = ObtenerColumna(headers, Array("finac cÛdigo numÈrico"))
+    colDerF = ObtenerColumna(headers, Array("der-f cÛdigo numÈrico"))
+    colPG = ObtenerColumna(headers, Array("pg cÛdigo numÈrico"))
+    colSpg = ObtenerColumna(headers, Array("spg cÛdigo numÈrico"))
+    colProy = ObtenerColumna(headers, Array("proyecto", "proy", "proyecto cÛdigo numÈrico", "proy cÛdigo numÈrico"))
+    colRubro = ObtenerColumna(headers, Array("rubro cÛdigo numÈrico"))
+    colRAux = ObtenerColumna(headers, Array("r. aux cÛdigo numÈrico"))
+    colUE = ObtenerColumna(headers, Array("ue cÛdigo numÈrico"))
+    colDep = ObtenerColumna(headers, Array("dep cÛdigo numÈrico"))
+    colObra = ObtenerColumna(headers, Array("obra cÛdigo numÈrico"))
+    colDerObra = ObtenerColumna(headers, Array("der. obra cÛdigo numÈrico"))
+    colServ = ObtenerColumna(headers, Array("serv cÛdigo numÈrico"))
+    colSNIP = ObtenerColumna(headers, Array("snip cÛdigo numÈrico", "sniip cÛdigo numÈrico", "snip", "sniip"))
+    colImporte = ObtenerColumna(headers, Array("importe moneda nacional"))
+
+    For filaInicio = 2 To ultimaFila Step TAMANIO_BLOQUE
+        filaFin = filaInicio + TAMANIO_BLOQUE - 1
+        If filaFin > ultimaFila Then filaFin = ultimaFila
+
+        arr = ws.Range(ws.Cells(filaInicio, 1), ws.Cells(filaFin, ultimaCol)).Value2
+        For i = 1 To UBound(arr, 1)
+            If TryObtenerFechaValorSeguro(arr(i, colFecha), fechaValor) Then
+                If Year(fechaValor) = anioBase And Month(fechaValor) <= mesCierre Then
+                    clave = ConstruirClaveLlavePresupuestalCodiguera(arr(i, colFinac), arr(i, colDerF), arr(i, colPG), arr(i, colSpg), arr(i, colProy), arr(i, colRubro), arr(i, colRAux), arr(i, colUE), arr(i, colDep), arr(i, colObra), arr(i, colDerObra), arr(i, colServ), arr(i, colSNIP))
+                    If dictCod.Exists(clave) Then
+                        If Not dictIndicePorClave.Exists(clave) Then
+                            Err.Raise vbObjectError + 1990, "LeerEjecucionesComparativoYAcumular", "La llave " & clave & " est· incluida en informe pero no tiene Indice informado en codiguera."
+                        End If
+                        tipoIndice = Trim$(TextoSeguro(dictIndicePorClave(clave)))
+                        If Len(tipoIndice) = 0 Then
+                            Err.Raise vbObjectError + 1990, "LeerEjecucionesComparativoYAcumular", "La llave " & clave & " est· incluida en informe pero tiene Indice vacÌo en codiguera."
+                        End If
+                        det = ObtenerDetalleActualizacionIndice(tipoIndice, anioBase, anioDestino, mesCierre, cacheFactores)
+                        factor = CDbl(det(6))
+                        info = dictCod(clave)
+                        keyAgg = CStr(info(0)) & "|" & CStr(info(1)) & "|" & CStr(info(2)) & "|" & CStr(info(3))
+                        importeOriginalMN = CDbl(0 + arr(i, colImporte))
+                        importeMN = importeOriginalMN * factor
+                        If Not dictCompAnteriorActualizado.Exists(keyAgg) Then dictCompAnteriorActualizado.Add keyAgg, 0#
+                        dictCompAnteriorActualizado(keyAgg) = dictCompAnteriorActualizado(keyAgg) + importeMN
+                        If Not dictControlCompAnteriorPorClave Is Nothing Then
+                            If Not dictControlCompAnteriorPorClave.Exists(clave) Then dictControlCompAnteriorPorClave.Add clave, Array(0#, 0, CStr(info(0)), CStr(info(1)), CStr(info(2)), CStr(info(3)), det(0), det(1), det(2), det(3), det(4), det(5), det(6))
+                            ctlComp = dictControlCompAnteriorPorClave(clave)
+                            ctlComp(0) = CDbl(ctlComp(0)) + importeOriginalMN
+                            ctlComp(1) = CLng(ctlComp(1)) + 1
+                            dictControlCompAnteriorPorClave(clave) = ctlComp
+                        End If
                     End If
                 End If
             End If
-        End If
-    Next i
+        Next i
+        Erase arr
+        DoEvents
+    Next filaInicio
 End Sub
 
 Public Sub ConstruirBaseEjecComparada(ByVal ws As Worksheet, ByVal dictCompActual As Object, ByVal dictCompAnteriorActualizado As Object, ByVal anioActual As Long, ByVal anioComparativo As Long)
     Dim d As Object, k As Variant, f As Long, p() As String, vA As Double, vE As Double, factor As Double
     Set d = CreateObject("Scripting.Dictionary")
     ws.Cells.Clear
-    ws.Range("A1:G1").Value = Array("Clasificaci√≥n", "Tipo", "concepto", "Ejecutado " & anioActual & ".", "Ejecutado " & anioComparativo & " a valores " & anioActual & ".", "Variaci√≥n.", "Financiamiento")
-    For Each k In dictCompActual.Keys: d(k) = True: Next k
-    For Each k In dictCompAnteriorActualizado.Keys: d(k) = True: Next k
+    ws.Range("A1:G1").Value2 = Array("ClasificaciÛn", "Tipo", "concepto", "Ejecutado " & anioActual & ".", "Ejecutado " & anioComparativo & " a valores " & anioActual & ".", "VariaciÛn.", "Financiamiento")
+    For Each k In dictCompActual.keys: d(k) = True: Next k
+    For Each k In dictCompAnteriorActualizado.keys: d(k) = True: Next k
     factor = FactorEscalaImporte()
     f = 2
-    For Each k In d.Keys
+    For Each k In d.keys
         p = Split(CStr(k), "|")
         vA = 0#: vE = 0#
         If dictCompActual.Exists(k) Then vA = CDbl(dictCompActual(k))
         If dictCompAnteriorActualizado.Exists(k) Then vE = CDbl(dictCompAnteriorActualizado(k))
-        ws.Cells(f, 1).Value = p(1): ws.Cells(f, 2).Value = p(2): ws.Cells(f, 3).Value = p(3)
-        ws.Cells(f, 4).Value = vA / factor
-        ws.Cells(f, 5).Value = vE / factor
-        If vE <> 0 Then ws.Cells(f, 6).Value = (vA - vE) / vE
-        ws.Cells(f, 7).Value = p(0)
+        ws.Cells(f, 1).value = p(1): ws.Cells(f, 2).value = p(2): ws.Cells(f, 3).value = p(3)
+        ws.Cells(f, 4).value = vA / factor
+        ws.Cells(f, 5).value = vE / factor
+        If vE <> 0 Then ws.Cells(f, 6).value = (vA - vE) / vE
+        ws.Cells(f, 7).value = p(0)
         f = f + 1
     Next k
 End Sub
@@ -1477,7 +1559,7 @@ Public Sub ValidarAsignadosComparativoContraCodiguera( _
 
     ValidarColumnasAsignados headers
 
-    colAnio = ObtenerColumnaOpcional(headers, Array("a√±o", "anio", "ejercicio", "ej"))
+    colAnio = ObtenerColumnaOpcional(headers, Array("aÒo", "anio", "ejercicio", "ej"))
 
     For i = 2 To UBound(arr, 1)
         filaActual = i
@@ -1529,14 +1611,14 @@ Public Sub ValidarAsignadosComparativoContraCodiguera( _
 
             If Not dictIndicePorClave.Exists(clave) Then
                 Err.Raise vbObjectError + 1994, "ValidarAsignadosComparativoContraCodiguera", _
-                    "La llave " & clave & " est√° incluida en informe pero no tiene Indice informado en codiguera."
+                    "La llave " & clave & " est· incluida en informe pero no tiene Indice informado en codiguera."
             End If
 
             idx = UCase$(Trim$(TextoSeguro(dictIndicePorClave(clave))))
 
             If Len(idx) = 0 Then
                 Err.Raise vbObjectError + 1994, "ValidarAsignadosComparativoContraCodiguera", _
-                    "La llave " & clave & " est√° incluida en informe pero tiene Indice vac√≠o en codiguera."
+                    "La llave " & clave & " est· incluida en informe pero tiene Indice vacÌo en codiguera."
             End If
 
             If idx = "IPC GRAL" Or idx = "IPC GENERAL" Then idx = "IPC"
@@ -1544,7 +1626,7 @@ Public Sub ValidarAsignadosComparativoContraCodiguera( _
 
             If idx <> "IPC" And idx <> "IMSN" Then
                 Err.Raise vbObjectError + 1995, "ValidarAsignadosComparativoContraCodiguera", _
-                    "√çndice inv√°lido para llave " & clave & ": '" & TextoSeguro(dictIndicePorClave(clave)) & "'. Archivo: " & archivoAsignados
+                    "Õndice inv·lido para llave " & clave & ": '" & TextoSeguro(dictIndicePorClave(clave)) & "'. Archivo: " & archivoAsignados
             End If
 
         End If
@@ -1561,7 +1643,7 @@ EH:
     If ws Is Nothing Then
         nombreHoja = "(Nothing)"
     Else
-        nombreHoja = ws.Name
+        nombreHoja = ws.name
     End If
 
     detalle = "Error validando asignados comparativo." & vbCrLf
@@ -1573,3 +1655,5 @@ EH:
 
     Err.Raise Err.Number, "ValidarAsignadosComparativoContraCodiguera", detalle
 End Sub
+
+
